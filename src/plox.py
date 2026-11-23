@@ -9,6 +9,7 @@ from evaluator import Evaluator, EvaluationError
 class PLox:
     def __init__(self):
         self.had_error = False
+        self.evaluator = Evaluator()
 
     def error(self, line, message):
         print(f"[Line: {line}] Error: {message}", file=sys.stderr)
@@ -21,25 +22,26 @@ class PLox:
         print(source, end="" if source.endswith("\n") else "\n", flush=True)
         # End AI Code
 
+        # Scan the incoming crackers
         scanner = Scanner(source, self)
         tokens = scanner.scan_tokens()
 
+        # Stop executing if scanning lexcal error
         if self.had_error:
             return
 
+        # then parse the incoming token list
         parser = ProgramParser(tokens, self)
         statements = parser.parse()
 
+        # Take the statements from the parser and run them through the evauluator
         try:
-            evaluator = Evaluator()
             for statement in statements:
-                evaluator.execute(statement)
+                self.evaluator.execute(statement)
+
         except EvaluationError as error:
             self.error(error.token.line, str(error))
             return
-
-
-
         
 
     def run_file(self, filename):

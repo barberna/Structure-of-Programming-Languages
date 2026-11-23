@@ -1,6 +1,7 @@
 from token import TokenType
-from expr import Literal, Unary, Binary, Grouping
+from expr import Literal, Unary, Binary, Grouping, VariableExpression, Assignment
 from parse_error import ParseError
+from token_stream import TokenStream
 
 """
 expression → equality ;
@@ -14,13 +15,14 @@ primary    → NUMBER | STRING | "true" | "false" | "nil"
 """
 
 class ExpressionParser:
-    def __init__(self, stream, lox):
+    def __init__(self, stream: TokenStream, lox):
         self.lox = lox
         self.stream = stream
 
     # --- start AI code ---
     # NUMBER | STRING | "true" | "false" | "nil"
-    #      | "(" expression ")" ;
+    #      | "(" expression ")"
+    #      | IDENTIFIER ;
     def primary(self):
         if self.stream.peek().type in (TokenType.NUMBER, TokenType.STRING):
             token = self.stream.advance()
@@ -51,6 +53,9 @@ class ExpressionParser:
                 
             self.stream.advance()
             return Grouping(expression)
+
+        if self.stream.peek().type == TokenType.IDENTIFIER:
+            return VariableExpression(self.stream.advance()) 
         
         # --- start AI code ---
         token = self.stream.peek()
@@ -116,8 +121,24 @@ class ExpressionParser:
 
         return expression
 
+    # --- start AI code ---
+    def assignment(self):
+        left = self.equality()
+
+        if self.stream.peek().type != TokenType.EQUAL:
+            return left
+
+        equals = self.stream.advance()
+        if not isinstance(left, VariableExpression):
+            self.lox.error(equals.line, "Invalid assignment target.")
+            raise ParseError()
+
+        value = self.assignment()
+        return Assignment(left.identifier, value)
+    # --- end AI code ---
+
     def expression(self):
-        return self.equality()
+        return self.assignment()
 
     def parse(self):
         return self.expression()

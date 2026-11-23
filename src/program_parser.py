@@ -1,18 +1,35 @@
+from operator import eq
 from token import TokenType
 from print_parser import PrintParser
 from expression_parser import ExpressionParser
-from stmt import ExpressionStmt
+from stmt import ExpressionStmt, BlockStmt
 from parse_error import ParseError
+from variable_parser import VariableParser
+from token_stream import TokenStream
+
 
 """
+OLD:
 program → statement* EOF ;
 
 statement → exprStmt
     | printStmt ;
 
 exprStmt → expression ";" ;
-printStmt → "print" expression ";" ;
+printStmt → "print" expression ";" 
+
+
+NEW:
+program → declaration* EOF ;
+
+declaration → varDecl
+    | statement ;
+
+statement → exprStmt
+    | printStmt ;
 """
+
+
 
 """
 TokenStream gives all parsers acces to current parsing indexing
@@ -21,31 +38,16 @@ ProgramParser then takes current stream and indexing and facilicates what parser
     - current is only print and expression parsing
 """
 
-# Allows for all parsers to fallow the same token list and keep track of current index
-class TokenStream:
-    def __init__(self, tokens):
-        self.tokens = tokens
-        self.current = 0
-
-    def peek(self):
-        return self.tokens[self.current]
-
-    def is_at_end(self):
-        return self.peek().type == TokenType.EOF
-
-    def advance(self):
-        token = self.peek()
-        if not self.is_at_end():
-            self.current += 1
-        return token
-
 # Directs parsing to correct parser node
 class ProgramParser:
     def __init__(self, tokens, lox):
         self.lox = lox
-        self.stream = TokenStream(tokens)
+        # --- start AI code ---
+        self.stream = TokenStream(tokens, lox)
+        # --- end AI code ---
         self.expression_parser = ExpressionParser(self.stream, lox)
         self.print_parser = PrintParser(self.stream, self.expression_parser, lox)
+        self.variable_parser = VariableParser(self.stream, self.expression_parser, lox)
 
     def parse(self):
         statements = []
@@ -53,8 +55,13 @@ class ProgramParser:
         # While not end of file loop through the token list and add statments
         while not self.stream.is_at_end():
             try:
-                statement = self.parse_statement()
-                statements.append(statement)
+                if self.stream.peek().type == TokenType.VAR:
+                    node = self.parse_variable()
+                else:
+                    node = self.parse_statement()
+
+                statements.append(node)
+
             # if a Parese error so not pause execution, simply keep advacing to safe point and continue parsing
             except ParseError:
                 while not self.stream.is_at_end():
@@ -65,14 +72,64 @@ class ProgramParser:
                         self.stream.advance()  # Consume the boundary.
                         break
 
+                    if self.stream.peek().type == TokenType.VAR:
+                        break
+
                     self.stream.advance()  # Skip an unwanted token
 
         return statements
 
+    def parse_declaration(self):
+        try:
+            if self.stream.peek().type == TokenType.VAR:
+                node = self.parse_variable()
+            else:
+                node = self.parse_statement()
+
+        # if a Parese error so not pause execution, simply keep advacing to safe point and continue parsing
+        except ParseError:
+            while not self.stream.is_at_end():
+                if self.stream.peek().type == TokenType.PRINT:
+                    break  # Leave 'print' for the next statement.
+
+                if self.stream.peek().type == TokenType.SEMICOLON:
+                    self.stream.advance()  # Consume the boundary.
+                    break
+
+                if self.stream.peek().type == TokenType.RIGHT_BRACE:
+                    break
+
+                if self.stream.peek().type == TokenType.VAR:
+                    break
+
+                self.stream.advance()  # Skip an unwanted token
+
+            return None
+
+        return node
+
     def parse_statement(self):
+        # Print Statement
         if self.stream.peek().type == TokenType.PRINT:
             return self.print_parser.parse()
 
+        # Block Statement
+        if self.stream.peek().type == TokenType.LEFT_BRACE:
+            statements = []
+            self.stream.advance()
+
+            while not self.stream.is_at_end() and self.stream.peek().type != TokenType.RIGHT_BRACE:
+               node = self.parse_declaration()
+
+               if node is not None:
+                statements.append(node)
+
+            self.stream.parse_error_check(TokenType.RIGHT_BRACE, "Exepcted '}' to close block")
+            self.stream.advance()
+
+            return BlockStmt(statements)
+
+        # Expression Statement
         expression = self.expression_parser.parse()
 
         # --- start AI code ---
@@ -84,4 +141,9 @@ class ProgramParser:
         self.stream.advance()
         return ExpressionStmt(expression)
 
+    def parse_variable(self):
+        if self.stream.peek().type == TokenType.VAR:
+            return self.variable_parser.parse()
+
     
+

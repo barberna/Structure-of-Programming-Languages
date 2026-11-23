@@ -24,3 +24,13 @@ class Grouping(Expr):
     def __init__(self, expression):
         self.expression = expression
 
+class VariableExpression(Expr):
+    def __init__(self, identifier):
+        self.identifier = identifier
+
+class Assignment(Expr):
+    def __init__(self, identifier, value):
+        self.identifier = identifier
+        self.value = value
+
+

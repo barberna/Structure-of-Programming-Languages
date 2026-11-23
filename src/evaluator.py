@@ -1,6 +1,6 @@
-from expr import Literal, Grouping, Unary, Binary
+from expr import Literal, Grouping, Unary, Binary, VariableExpression, Assignment
 from token import TokenType
-from stmt import ExpressionStmt, PrintStmt
+from stmt import ExpressionStmt, PrintStmt, VariableDecl, BlockStmt
 
 # --- start AI code ---
 class EvaluationError(Exception):
@@ -11,6 +11,9 @@ class EvaluationError(Exception):
 
 
 class Evaluator:
+    def __init__(self):
+        self.variables = [{}]
+
     # --- start AI code ---
     def is_truthy(self, value):
         if value is None:
@@ -46,6 +49,27 @@ class Evaluator:
     def evaluate(self, expression):
         # --- start AI code ---
         match expression:
+            case Assignment():
+                token = expression.identifier
+                name = token.lexeme
+                value = self.evaluate(expression.value)
+
+                for scope in reversed(self.variables):
+                    if name in scope:
+                        scope[name] = value
+                        return value
+
+                raise EvaluationError(token, f"Undefined variable '{name}'.")
+
+            case VariableExpression():
+                token = expression.identifier
+                name = token.lexeme
+
+                for scope in reversed(self.variables):
+                    if name in scope:
+                        return scope[name]
+
+                raise EvaluationError(token, f"Undefined variable '{name}'.")
             case Literal():
                 return expression.literal
             case Grouping():
@@ -173,6 +197,25 @@ class Evaluator:
 
     def execute(self, statement):
         match statement:
+            # --- start AI code ---
+            case BlockStmt():
+                self.variables.append({})
+                try:
+                    for child in statement.statements:
+                        self.execute(child)
+                finally:
+                    self.variables.pop()
+            # --- end AI code ---
+
+            case VariableDecl():
+                identifier = statement.identifier.lexeme
+                if statement.expression == None:
+                    value = None
+                else:
+                    value = self.evaluate(statement.expression)
+
+                self.variables[-1][identifier] = value
+
             case ExpressionStmt():
                 self.evaluate(statement.expression)
 
@@ -188,7 +231,4 @@ class Evaluator:
                     case _:
                         print(value)
         
-
-                
-
-                
+            
