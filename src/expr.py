@@ -3,6 +3,7 @@
 class Expr:
     pass
 
+
 class Literal(Expr):
     def __init__(self, literal):
         self.literal = literal
@@ -20,13 +21,23 @@ class Binary(Expr):
         self.operator = operator
         self.right = right
 
+
 class Grouping(Expr):
     def __init__(self, expression):
         self.expression = expression
 
+
 class VariableExpression(Expr):
     def __init__(self, identifier):
         self.identifier = identifier
+
+
+class LogicalExpression(Expr):
+    def __init__(self, left, operator, right):
+        self.left = left
+        self.operator = operator
+        self.right = right
+        
 
 class Assignment(Expr):
     def __init__(self, identifier, value):

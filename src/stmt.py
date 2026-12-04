@@ -36,3 +36,16 @@ class BlockStmt:
         self.statements = statements
 
 
+class IfStmt:
+    def __init__(self, expression, statement, else_statement=None):
+        self.expression = expression
+        self.statement = statement
+        self.else_statement = else_statement
+
+
+class WhileStmt:
+    def __init__(self, expression, statement):
+        self.expression = expression
+        self.statement = statement
+
+

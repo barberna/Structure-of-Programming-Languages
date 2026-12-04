@@ -3,13 +3,13 @@ from pathlib import Path
 from scanner import Scanner
 from program_parser import ProgramParser
 from ast_printer import AstPrinter
-from evaluator import Evaluator, EvaluationError
+from interpreter import Interpreter, EvaluationError
 
 
 class PLox:
     def __init__(self):
         self.had_error = False
-        self.evaluator = Evaluator()
+        self.interpreter = Interpreter()
 
     def error(self, line, message):
         print(f"[Line: {line}] Error: {message}", file=sys.stderr)
@@ -34,10 +34,13 @@ class PLox:
         parser = ProgramParser(tokens, self)
         statements = parser.parse()
 
+        if self.had_error:
+            return
+
         # Take the statements from the parser and run them through the evauluator
         try:
             for statement in statements:
-                self.evaluator.execute(statement)
+                self.interpreter.execute(statement)
 
         except EvaluationError as error:
             self.error(error.token.line, str(error))

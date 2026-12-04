@@ -1,0 +1,162 @@
+[
+  {
+    "file": "if_branches.plx",
+    "title": "If branches and truthiness",
+    "purpose": "Verify both branches, no else, else-if, and truthiness of zero, empty strings, and nil.",
+    "source": "// --- start AI code ---\nif (true) print \"then\"; else print \"wrong\";\nif (false) print \"wrong\"; else print \"else\";\nif (false) print \"wrong\";\nif (false) print \"wrong\"; else if (true) print \"else-if\";\nif (0) print \"zero is truthy\";\nif (\"\") print \"empty string is truthy\";\nif (nil) print \"wrong\"; else print \"nil is falsy\";\n// --- end AI code ---\n",
+    "stdout": "then\nelse\nelse-if\nzero is truthy\nempty string is truthy\nnil is falsy\n",
+    "stderr": ""
+  },
+  {
+    "file": "dangling_else.plx",
+    "title": "Dangling else",
+    "purpose": "The first else belongs to the inner if; braces in the second example make else belong to the outer if.",
+    "source": "// --- start AI code ---\nif (true) if (false) print \"wrong\"; else print \"inner else\";\nif (true) { if (false) print \"wrong\"; } else print \"wrong\";\nprint \"done\";\n// --- end AI code ---\n",
+    "stdout": "inner else\ndone\n",
+    "stderr": ""
+  },
+  {
+    "file": "unbraced_declaration.plx",
+    "title": "Declaration without braces",
+    "purpose": "Reject a declaration as an unbraced if body; no statements execute after a syntax error.",
+    "source": "// --- start AI code ---\nif (true) var a = 1;\nprint \"must not execute\";\n// --- end AI code ---\n",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Expected expression.\n"
+  },
+  {
+    "file": "braced_declaration.plx",
+    "title": "Declaration inside a block",
+    "purpose": "A block permits declarations and restores the outer binding afterward.",
+    "source": "// --- start AI code ---\nvar a = \"outer\";\nif (true) { var a = \"inner\"; print a; }\nprint a;\n// --- end AI code ---\n",
+    "stdout": "inner\nouter\n",
+    "stderr": ""
+  },
+  {
+    "file": "while_loops.plx",
+    "title": "While iteration and skipped body",
+    "purpose": "Reevaluate the condition after assignment; support block and single-statement bodies and zero iterations.",
+    "source": "// --- start AI code ---\nvar i = 0;\nwhile (i < 3) { print i; i = i + 1; }\nwhile (i < 5) i = i + 1;\nprint i;\nwhile (false) print missing;\nprint \"done\";\n// --- end AI code ---\n",
+    "stdout": "0.0\n1.0\n2.0\n5.0\ndone\n",
+    "stderr": ""
+  },
+  {
+    "file": "for_basic.plx",
+    "title": "For loop and initializer scope",
+    "purpose": "Run the standard counting loop with a single-statement body, then verify restoration of the outer variable.",
+    "source": "// --- start AI code ---\nvar i = \"outer\";\nfor (var i = 0; i < 3; i = i + 1) print i;\nprint i;\nfor (var j = 0; false; j = j + 1) print missing;\nprint \"done\";\n// --- end AI code ---\n",
+    "stdout": "0.0\n1.0\n2.0\nouter\ndone\n",
+    "stderr": ""
+  },
+  {
+    "file": "for_optional_clauses.plx",
+    "title": "Expression initializer and omitted clauses",
+    "purpose": "Support assignment initializers and omitted initializer/increment; execute increment after the body.",
+    "source": "// --- start AI code ---\nvar i = 99;\nfor (i = 0; i < 2; i = i + 1) { print i; }\nprint i;\nfor (; i < 4;) { print i; i = i + 1; }\nprint i;\n// --- end AI code ---\n",
+    "stdout": "0.0\n1.0\n2.0\n2.0\n3.0\n4.0\n",
+    "stderr": ""
+  },
+  {
+    "file": "for_omitted_condition.plx",
+    "title": "Omitted condition",
+    "purpose": "An omitted condition becomes true. A deliberate undefined-variable error after three iterations stops this otherwise unbounded loop without requiring break.",
+    "source": "// --- start AI code ---\nvar count = 0;\nfor (;;) {\n    print count;\n    count = count + 1;\n    if (count == 3) print stop_here;\n}\n// --- end AI code ---\n",
+    "stdout": "0.0\n1.0\n2.0\n",
+    "stderr": "[Line: 6] Error: Undefined variable 'stop_here'.\n"
+  },
+  {
+    "file": "nested_loops.plx",
+    "title": "Nested loops and if body",
+    "purpose": "Exercise nested desugared for loops and conditional bodies, including scope for each loop variable.",
+    "source": "// --- start AI code ---\nfor (var i = 0; i < 2; i = i + 1) {\n    for (var j = 0; j < 2; j = j + 1)\n        if (i == j) print i * 10 + j;\n}\n// --- end AI code ---\n",
+    "stdout": "0.0\n11.0\n",
+    "stderr": ""
+  },
+  {
+    "file": "for_scope_error.plx",
+    "title": "Loop variable is local",
+    "purpose": "Reading an initializer variable after the loop must fail.",
+    "source": "// --- start AI code ---\nfor (var local = 0; local < 1; local = local + 1) print local;\nprint local;\n// --- end AI code ---\n",
+    "stdout": "0.0\n",
+    "stderr": "[Line: 3] Error: Undefined variable 'local'.\n"
+  },
+  {
+    "file": "logical_operators.plx",
+    "title": "Logical precedence, chains, and operand values",
+    "purpose": "Use both logical operators in one expression; distinguish precedence from parentheses and verify operand-valued results.",
+    "source": "// --- start AI code ---\nprint true or false and false;\nprint (true or false) and false;\nprint true and true and false;\nprint false or false or true;\nprint 2 < 3 and 4 == 4;\nprint nil or \"fallback\";\nprint \"left\" and 42;\nprint 0 or \"wrong\";\nprint !0;\n// --- end AI code ---\n",
+    "stdout": "true\nfalse\nfalse\ntrue\ntrue\nfallback\n42.0\n0.0\nfalse\n",
+    "stderr": ""
+  },
+  {
+    "file": "short_circuit.plx",
+    "title": "Short-circuit evaluation and side effects",
+    "purpose": "Skip undefined variables and division by zero when the left operand settles the result; evaluate required right operands exactly once.",
+    "source": "// --- start AI code ---\nprint false and missing;\nprint true or missing;\nprint false and (1 / 0);\nprint true or (1 / 0);\nvar n = 0;\nfalse and (n = n + 1);\ntrue or (n = n + 1);\nprint n;\ntrue and (n = n + 1);\nfalse or (n = n + 1);\nprint n;\n// --- end AI code ---\n",
+    "stdout": "false\ntrue\nfalse\ntrue\n0.0\n2.0\n",
+    "stderr": ""
+  },
+  {
+    "file": "if_missing_open.plx",
+    "title": "if missing opening parenthesis",
+    "purpose": "Report the missing opening parenthesis and prevent execution.",
+    "source": "// --- start AI code ---\nif false) print 1;\n// --- end AI code ---\n",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Expected '(' after if.\n"
+  },
+  {
+    "file": "if_missing_close.plx",
+    "title": "if missing closing parenthesis",
+    "purpose": "Report the missing closing parenthesis and prevent execution.",
+    "source": "// --- start AI code ---\nif (false print 1;\n// --- end AI code ---\n",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Expected ')' after expression.\n"
+  },
+  {
+    "file": "while_missing_open.plx",
+    "title": "while missing opening parenthesis",
+    "purpose": "Report the missing opening parenthesis and prevent execution.",
+    "source": "// --- start AI code ---\nwhile false) print 1;\n// --- end AI code ---\n",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Expected '(' after while.\n"
+  },
+  {
+    "file": "while_missing_close.plx",
+    "title": "while missing closing parenthesis",
+    "purpose": "Report the missing closing parenthesis and prevent execution.",
+    "source": "// --- start AI code ---\nwhile (false print 1;\n// --- end AI code ---\n",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Expected ')' after expression.\n"
+  },
+  {
+    "file": "for_missing_open.plx",
+    "title": "for missing opening parenthesis",
+    "purpose": "Report the missing opening parenthesis and prevent execution.",
+    "source": "// --- start AI code ---\nfor false) print 1;\n// --- end AI code ---\n",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Expected '(' after for.\n"
+  },
+  {
+    "file": "for_missing_close.plx",
+    "title": "for missing closing parenthesis",
+    "purpose": "Report the missing closing parenthesis and prevent execution.",
+    "source": "// --- start AI code ---\nfor (; false; 1 print 1;\n// --- end AI code ---\n",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Expected closing ')'\n"
+  },
+  {
+    "file": "for_missing_separator.plx",
+    "title": "For condition separator",
+    "purpose": "Require the second semicolon even with an omitted initializer.",
+    "source": "// --- start AI code ---\nfor (; true) print 1;\n// --- end AI code ---\n",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Expected ';' after expression.\n"
+  },
+  {
+    "file": "logical_missing_operand.plx",
+    "title": "Missing logical operand",
+    "purpose": "Require a right operand after and.",
+    "source": "// --- start AI code ---\nprint true and ;\n// --- end AI code ---\n",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Expected expression.\n"
+  }
+]

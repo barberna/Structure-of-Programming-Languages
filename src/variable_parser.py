@@ -1,8 +1,6 @@
 from token import TokenType
 from parse_error import ParseError
-# --- start AI code ---
 from token_stream import TokenStream
-# --- end AI code ---
 from stmt import VariableDecl
 import operator
 

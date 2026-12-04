@@ -1,6 +1,7 @@
-from expr import Literal, Grouping, Unary, Binary, VariableExpression, Assignment
+from ast import operator
+from expr import Literal, Grouping, Unary, Binary, VariableExpression, Assignment, LogicalExpression
 from token import TokenType
-from stmt import ExpressionStmt, PrintStmt, VariableDecl, BlockStmt
+from stmt import ExpressionStmt, PrintStmt, VariableDecl, BlockStmt, IfStmt, WhileStmt
 
 # --- start AI code ---
 class EvaluationError(Exception):
@@ -10,7 +11,7 @@ class EvaluationError(Exception):
  # --- end AI code ---
 
 
-class Evaluator:
+class Interpreter:
     def __init__(self):
         self.variables = [{}]
 
@@ -20,8 +21,6 @@ class Evaluator:
             return False
         if type(value) is bool:
             return value
-        if type(value) is float:
-            return value != 0.0
         return True
     # --- end AI code ---
 
@@ -61,6 +60,20 @@ class Evaluator:
 
                 raise EvaluationError(token, f"Undefined variable '{name}'.")
 
+            case LogicalExpression():
+                left = self.evaluate(expression.left)
+                operator = expression.operator.type
+
+                if operator == TokenType.OR:
+                    if self.is_truthy(left):
+                        return left
+
+                elif operator == TokenType.AND:
+                    if not self.is_truthy(left):
+                        return left
+
+                return self.evaluate(expression.right)
+            
             case VariableExpression():
                 token = expression.identifier
                 name = token.lexeme
@@ -197,6 +210,18 @@ class Evaluator:
 
     def execute(self, statement):
         match statement:
+            case IfStmt():
+                condition = self.evaluate(statement.expression)
+                if self.is_truthy(condition):
+                    self.execute(statement.statement)
+        
+                elif statement.else_statement is not None:
+                    self.execute(statement.else_statement)
+
+            case WhileStmt():
+                while self.is_truthy(self.evaluate(statement.expression)):
+                    self.execute(statement.statement)
+
             # --- start AI code ---
             case BlockStmt():
                 self.variables.append({})

@@ -1,10 +1,25 @@
 from token import TokenType
-from expr import Literal, Unary, Binary, Grouping, VariableExpression, Assignment
+from expr import Literal, Unary, Binary, Grouping, VariableExpression, Assignment, LogicalExpression
 from parse_error import ParseError
 from token_stream import TokenStream
 
 """
+OLD:
 expression → equality ;
+equality   → comparison ( ( "!=" | "==" ) comparison )* ;
+comparison → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
+term       → factor ( ( "-" | "+" ) factor )* ;
+factor     → unary ( ( "/" | "*" ) unary )* ;
+unary      → ( "!" | "-" ) unary | primary ;
+primary    → NUMBER | STRING | "true" | "false" | "nil"
+           | "(" expression ")" ;
+
+NEW:
+expression → assignment ;
+assignment → IDENTIFIER "=" assignment
+    | logic_or ;
+logic_or → logic_and ( "or" logic_and )* ;
+logic_and → equality ( "and" equality )* ;
 equality   → comparison ( ( "!=" | "==" ) comparison )* ;
 comparison → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
 term       → factor ( ( "-" | "+" ) factor )* ;
@@ -121,9 +136,38 @@ class ExpressionParser:
 
         return expression
 
+    """
+    assignment → IDENTIFIER "=" assignment
+    | logic_or ;
+    logic_or → logic_and ( "or" logic_and )* ;
+    logic_and → equality ( "and" equality )* ;
+    """
+
+    def logic_and(self):
+        left = self.equality()
+
+        while self.stream.peek().type == TokenType.AND:
+            operator = self.stream.advance()
+            right = self.equality()
+            left = LogicalExpression(left, operator, right)
+
+        return left
+      
+
+    def logic_or(self):
+        left = self.logic_and()
+
+        while self.stream.peek().type == TokenType.OR:
+            operator = self.stream.advance()
+            right = self.logic_and()
+            left = LogicalExpression(left, operator, right)
+
+        return left
+
+
     # --- start AI code ---
     def assignment(self):
-        left = self.equality()
+        left = self.logic_or()
 
         if self.stream.peek().type != TokenType.EQUAL:
             return left
