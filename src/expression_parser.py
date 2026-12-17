@@ -1,11 +1,17 @@
+from ast import arguments
+from tkinter import W
 from token import TokenType
-from expr import Literal, Unary, Binary, Grouping, VariableExpression, Assignment, LogicalExpression
+from expr import Literal, Unary, Binary, Grouping, VariableExpression, Assignment, LogicalExpression, Call
 from parse_error import ParseError
 from token_stream import TokenStream
 
 """
 OLD:
-expression → equality ;
+expression → assignment ;
+assignment → IDENTIFIER "=" assignment
+    | logic_or ;
+logic_or → logic_and ( "or" logic_and )* ;
+logic_and → equality ( "and" equality )* ;
 equality   → comparison ( ( "!=" | "==" ) comparison )* ;
 comparison → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
 term       → factor ( ( "-" | "+" ) factor )* ;
@@ -24,7 +30,9 @@ equality   → comparison ( ( "!=" | "==" ) comparison )* ;
 comparison → term ( ( ">" | ">=" | "<" | "<=" ) term )* ;
 term       → factor ( ( "-" | "+" ) factor )* ;
 factor     → unary ( ( "/" | "*" ) unary )* ;
-unary      → ( "!" | "-" ) unary | primary ;
+unary      → ( "!" | "-" ) unary | call ;
+call       -> primary ( "(" arguments? ")" )* ;
+arguments  -> expression ( "," expression )
 primary    → NUMBER | STRING | "true" | "false" | "nil"
            | "(" expression ")" ;
 """
@@ -77,7 +85,34 @@ class ExpressionParser:
         self.lox.error(token.line, "Expected expression.")
         raise ParseError()
         # --- end AI code ---
-        
+
+    # call -> primary ( "(" arguments? ")" )* ;
+    # arguments  -> expression ( "," expression )* ;
+    def call(self):
+        expression = self.primary()
+
+        while self.stream.peek().type == TokenType.LEFT_PAREN:
+            arguments = []
+            self.stream.advance()
+
+            # If next token is not paren then we add the next token as a argument
+            if self.stream.peek().type != TokenType.RIGHT_PAREN:
+                while True:
+                    argument = self.expression()
+                    arguments.append(argument)
+
+                    if self.stream.peek().type != TokenType.COMMA:
+                        break
+                    self.stream.advance()
+
+
+            # If there either we break from then while since next token is not comma error check
+            self.stream.parse_error_check(TokenType.RIGHT_PAREN, "Expected ')' after arguments.")
+            paren = self.stream.advance()
+
+            expression = Call(expression, paren, arguments)
+
+        return expression
 
     # ( "!" | "-" ) unary | primary ;
     def unary(self):
@@ -86,7 +121,7 @@ class ExpressionParser:
             right = self.unary()
             return Unary(operator, right)
         
-        return self.primary()
+        return self.call()
 
 
     # factor → unary ( ( "/" | "*" ) unary )* ;

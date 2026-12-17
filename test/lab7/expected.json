@@ -1,0 +1,37 @@
+[
+  {
+    "file": "01_function_calls.plx",
+    "stdout": "5.0\ndone\n",
+    "stderr": ""
+  },
+  {
+    "file": "02_return_values.plx",
+    "stdout": "7.0\nnil\nnil\n",
+    "stderr": ""
+  },
+  {
+    "file": "03_captured_scope.plx",
+    "stdout": "global\nlocal\n",
+    "stderr": ""
+  },
+  {
+    "file": "04_wrong_arity.plx",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Expected 2 arguments but got 1.\n"
+  },
+  {
+    "file": "05_return_outside_function.plx",
+    "stdout": "",
+    "stderr": "[Line: 2] Error: Can't return outside a function.\n"
+  },
+  {
+    "file": "06_missing_parameter_list.plx",
+    "stdout": "",
+    "stderr": "[Line: 1] Error: Expected '(' after function name.\n"
+  },
+  {
+    "file": "07_repeated_parameter_list.plx",
+    "stdout": "",
+    "stderr": "[Line: 1] Error: Expected '{' before function body.\n"
+  }
+]

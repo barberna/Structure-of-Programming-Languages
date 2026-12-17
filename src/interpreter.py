@@ -1,7 +1,9 @@
-from ast import operator
-from expr import Literal, Grouping, Unary, Binary, VariableExpression, Assignment, LogicalExpression
+from tkinter import N
+
+from expr import Literal, Grouping, Unary, Binary, VariableExpression, Assignment, LogicalExpression, Call
 from token import TokenType
-from stmt import ExpressionStmt, PrintStmt, VariableDecl, BlockStmt, IfStmt, WhileStmt
+from function import PloxFunction, ReturnSignal
+from stmt import ExpressionStmt, PrintStmt, VariableDecl, BlockStmt, IfStmt, WhileStmt, Function, ReturnStmt
 
 # --- start AI code ---
 class EvaluationError(Exception):
@@ -48,6 +50,22 @@ class Interpreter:
     def evaluate(self, expression):
         # --- start AI code ---
         match expression:
+            case Call():
+                callee = self.evaluate(expression.expression)
+                arguments = [self.evaluate(arg) for arg in expression.arguments]
+
+                if not isinstance(callee, PloxFunction):
+                    raise EvaluationError(expression.paren, "Can only call functions and classes.")
+
+                expected = callee.arity()
+                if len(arguments) != expected:
+                    raise EvaluationError(
+                        expression.paren,
+                        f"Expected {expected} arguments but got {len(arguments)}.",
+                    )
+
+                return callee.call(self, arguments)
+            
             case Assignment():
                 token = expression.identifier
                 name = token.lexeme
@@ -210,6 +228,14 @@ class Interpreter:
 
     def execute(self, statement):
         match statement:
+            case Function():
+                self.variables[-1][statement.name.lexeme] = PloxFunction(statement, self.variables)
+            case ReturnStmt():
+                value = None
+                if statement.expression is not None:
+                    value  = self.evaluate(statement.expression)
+
+                raise ReturnSignal(value)
             case IfStmt():
                 condition = self.evaluate(statement.expression)
                 if self.is_truthy(condition):

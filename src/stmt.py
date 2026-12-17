@@ -49,3 +49,12 @@ class WhileStmt:
         self.statement = statement
 
 
+class Function:
+    def __init__(self, name, params, statements):
+        self.name = name
+        self.params = params
+        self.statements = statements
+
+class ReturnStmt:
+    def __init__(self, expression):
+        self.expression = expression

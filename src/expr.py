@@ -22,6 +22,13 @@ class Binary(Expr):
         self.right = right
 
 
+class Call(Expr):
+    def __init__(self, expression, paren, arguments):
+        self.expression = expression
+        self.paren = paren
+        self.arguments = arguments
+
+
 class Grouping(Expr):
     def __init__(self, expression):
         self.expression = expression

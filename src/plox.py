@@ -18,9 +18,9 @@ class PLox:
     def run(self, source):
         self.had_error = False
 
-        # Start AI Code
+        '''# Start AI Code
         print(source, end="" if source.endswith("\n") else "\n", flush=True)
-        # End AI Code
+        # End AI Code'''
 
         # Scan the incoming crackers
         scanner = Scanner(source, self)
